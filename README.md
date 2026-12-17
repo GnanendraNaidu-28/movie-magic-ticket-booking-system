@@ -49,7 +49,7 @@ Invoke-RestMethod http://localhost:8080/api/v1/health
 ### 5. Initial Admin Account Setup
 
 - Initial setup username: `admin`
-- Initial setup password: `25AFAIM000` (stored ONLY as a BCrypt hash in the backend database — never in frontend files)
+- Initial setup password: `Set during initial setup` (stored ONLY as a BCrypt hash in the backend database — never in frontend files)
 - On first login, the backend enforces changing the initial password via `POST /api/v1/auth/change-password` before admin management endpoints are unlocked.
 
 ### 6. Stop Services
