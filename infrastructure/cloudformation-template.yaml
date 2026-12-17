@@ -1,0 +1,410 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >
+  MOVIE MAGIC - Production AWS CloudFormation / SAM Infrastructure Template
+  Provisions 12 Amazon DynamoDB tables (with GSIs and TTL), 5 Amazon SNS topics,
+  Amazon S3 media & frontend buckets, CloudWatch LogGroup & Alarms, and least-privilege IAM Role.
+
+Parameters:
+  EnvironmentName:
+    Type: String
+    Default: prod
+    AllowedValues: [dev, staging, prod]
+  TablePrefix:
+    Type: String
+    Default: MovieMagic_
+
+Resources:
+  # =========================================================================
+  # 1. Amazon DynamoDB Tables (12 Tables with GSIs & TTL)
+  # =========================================================================
+  UsersTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "${TablePrefix}Users"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: userId
+          AttributeType: S
+        - AttributeName: email
+          AttributeType: S
+      KeySchema:
+        - AttributeName: userId
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: EmailIndex
+          KeySchema:
+            - AttributeName: email
+              KeyType: HASH
+          Projection:
+            ProjectionType: ALL
+
+  MoviesTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "${TablePrefix}Movies"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: movieId
+          AttributeType: S
+        - AttributeName: status
+          AttributeType: S
+        - AttributeName: releaseDate
+          AttributeType: S
+      KeySchema:
+        - AttributeName: movieId
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: StatusReleaseDateIndex
+          KeySchema:
+            - AttributeName: status
+              KeyType: HASH
+            - AttributeName: releaseDate
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+
+  TheatresTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "${TablePrefix}Theatres"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: theatreId
+          AttributeType: S
+        - AttributeName: city
+          AttributeType: S
+      KeySchema:
+        - AttributeName: theatreId
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: CityIndex
+          KeySchema:
+            - AttributeName: city
+              KeyType: HASH
+            - AttributeName: theatreId
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+
+  ShowtimesTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "${TablePrefix}Showtimes"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: showtimeKey
+          AttributeType: S
+        - AttributeName: movieId
+          AttributeType: S
+        - AttributeName: showDate
+          AttributeType: S
+      KeySchema:
+        - AttributeName: showtimeKey
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: MovieDateIndex
+          KeySchema:
+            - AttributeName: movieId
+              KeyType: HASH
+            - AttributeName: showDate
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+
+  SeatsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "${TablePrefix}Seats"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: showtimeKey
+          AttributeType: S
+        - AttributeName: seatId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: showtimeKey
+          KeyType: HASH
+        - AttributeName: seatId
+          KeyType: RANGE
+      TimeToLiveSpecification:
+        AttributeName: ttlEpoch
+        Enabled: true
+
+  BookingsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "${TablePrefix}Bookings"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: bookingDraftId
+          AttributeType: S
+        - AttributeName: userId
+          AttributeType: S
+        - AttributeName: createdAt
+          AttributeType: S
+      KeySchema:
+        - AttributeName: bookingDraftId
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: UserBookingsIndex
+          KeySchema:
+            - AttributeName: userId
+              KeyType: HASH
+            - AttributeName: createdAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+      TimeToLiveSpecification:
+        AttributeName: holdTtlEpoch
+        Enabled: true
+
+  BookingItemsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "${TablePrefix}BookingItems"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: bookingDraftId
+          AttributeType: S
+        - AttributeName: itemId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: bookingDraftId
+          KeyType: HASH
+        - AttributeName: itemId
+          KeyType: RANGE
+
+  SnackProductsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "${TablePrefix}SnackProducts"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: snackId
+          AttributeType: S
+        - AttributeName: categoryId
+          AttributeType: S
+        - AttributeName: displayOrder
+          AttributeType: S
+      KeySchema:
+        - AttributeName: snackId
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: CategoryOrderIndex
+          KeySchema:
+            - AttributeName: categoryId
+              KeyType: HASH
+            - AttributeName: displayOrder
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+
+  SnackOrdersTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "${TablePrefix}SnackOrders"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: bookingDraftId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: bookingDraftId
+          KeyType: HASH
+
+  PaymentsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "${TablePrefix}Payments"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: paymentReference
+          AttributeType: S
+        - AttributeName: razorpayOrderId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: paymentReference
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: RazorpayOrderIndex
+          KeySchema:
+            - AttributeName: razorpayOrderId
+              KeyType: HASH
+          Projection:
+            ProjectionType: ALL
+
+  NotificationsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "${TablePrefix}Notifications"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: notificationId
+          AttributeType: S
+        - AttributeName: topic
+          AttributeType: S
+        - AttributeName: createdAt
+          AttributeType: S
+      KeySchema:
+        - AttributeName: notificationId
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: TopicCreatedAtIndex
+          KeySchema:
+            - AttributeName: topic
+              KeyType: HASH
+            - AttributeName: createdAt
+              KeyType: RANGE
+          Projection:
+            ProjectionType: ALL
+
+  AdminUsersTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Sub "${TablePrefix}AdminUsers"
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: adminId
+          AttributeType: S
+        - AttributeName: username
+          AttributeType: S
+      KeySchema:
+        - AttributeName: adminId
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: UsernameIndex
+          KeySchema:
+            - AttributeName: username
+              KeyType: HASH
+          Projection:
+            ProjectionType: ALL
+
+  # =========================================================================
+  # 2. Amazon SNS Topics
+  # =========================================================================
+  BookingConfirmationsTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Sub "moviemagic-${EnvironmentName}-booking-confirmations"
+
+  PaymentStatusTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Sub "moviemagic-${EnvironmentName}-payment-status"
+
+  BookingCancellationsTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Sub "moviemagic-${EnvironmentName}-booking-cancellations"
+
+  AdminAlertsTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Sub "moviemagic-${EnvironmentName}-admin-alerts"
+
+  SystemEventsTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Sub "moviemagic-${EnvironmentName}-system-events"
+
+  # =========================================================================
+  # 3. Amazon S3 Media Bucket (Posters, Snacks, Theatres)
+  # =========================================================================
+  MediaBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub "moviemagic-${EnvironmentName}-media-${AWS::AccountId}"
+      CorsConfiguration:
+        CorsRules:
+          - AllowedHeaders: ['*']
+            AllowedMethods: [GET, HEAD]
+            AllowedOrigins: ['*']
+            MaxAge: 3600
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        IgnorePublicAcls: true
+        BlockPublicPolicy: false
+        RestrictPublicBuckets: false
+
+  # =========================================================================
+  # 4. Amazon CloudWatch Log Group & Error Alarm
+  # =========================================================================
+  BackendLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/moviemagic/${EnvironmentName}/backend"
+      RetentionInDays: 30
+
+  Backend5xxAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "moviemagic-${EnvironmentName}-5xx-errors"
+      Namespace: MovieMagic/Backend
+      MetricName: api.errors.5xx
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 5
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      AlarmActions:
+        - !Ref AdminAlertsTopic
+
+  # =========================================================================
+  # 5. Least-Privilege IAM Role for Spring Boot Backend (EC2 / ECS / EB)
+  # =========================================================================
+  BackendWorkloadRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: !Sub "moviemagic-${EnvironmentName}-backend-role"
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service:
+                - ecs-tasks.amazonaws.com
+                - ec2.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: MovieMagicLeastPrivilegePolicy
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - dynamodb:GetItem
+                  - dynamodb:PutItem
+                  - dynamodb:UpdateItem
+                  - dynamodb:DeleteItem
+                  - dynamodb:Query
+                  - dynamodb:BatchWriteItem
+                Resource:
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${TablePrefix}*"
+                  - !Sub "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${TablePrefix}*/index/*"
+              - Effect: Allow
+                Action:
+                  - sns:Publish
+                Resource:
+                  - !Ref BookingConfirmationsTopic
+                  - !Ref PaymentStatusTopic
+                  - !Ref BookingCancellationsTopic
+                  - !Ref AdminAlertsTopic
+                  - !Ref SystemEventsTopic
+              - Effect: Allow
+                Action:
+                  - s3:PutObject
+                  - s3:GetObject
+                  - s3:DeleteObject
+                Resource:
+                  - !Sub "${MediaBucket.Arn}/posters/*"
+                  - !Sub "${MediaBucket.Arn}/snacks/*"
+                  - !Sub "${MediaBucket.Arn}/theatres/*"
+              - Effect: Allow
+                Action:
+                  - cloudwatch:PutMetricData
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                Resource: "*"
+              - Effect: Allow
+                Action:
+                  - secretsmanager:GetSecretValue
+                Resource: !Sub "arn:aws:secretsmanager:${AWS::Region}:${AWS::AccountId}:secret:moviemagic/*"

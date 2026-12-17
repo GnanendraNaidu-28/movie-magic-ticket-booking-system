@@ -1,0 +1,25 @@
+{
+  "name": "movie-magic",
+  "version": "1.0.0",
+  "description": "MOVIE MAGIC - AWS-Powered Movie Ticket Booking Platform (Customer Website, Admin Console, Java 21 Spring Boot, DynamoDB, SNS, CloudWatch, S3)",
+  "private": true,
+  "scripts": {
+    "serve:frontend": "python -m http.server 5500 --directory frontend",
+    "serve:backend": "mvn -f backend/api/pom.xml spring-boot:run",
+    "test:backend": "mvn -f backend/api/pom.xml test",
+    "test": "mvn -f backend/api/pom.xml test"
+  },
+  "keywords": [
+    "movie-magic",
+    "movie-ticket-booking",
+    "spring-boot",
+    "java-21",
+    "aws",
+    "dynamodb",
+    "sns",
+    "cloudwatch",
+    "s3",
+    "razorpay"
+  ],
+  "license": "MIT"
+}

@@ -1,0 +1,60 @@
+# Dependencies and build outputs
+node_modules/
+dist/
+build/
+.cache/
+backend/api/target/
+data/
+uploads/
+*.jar
+*.war
+*.class
+
+# Environment variables and AWS secrets (NEVER commit these)
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+aws-exports.js
+samconfig.toml
+.aws-sam/
+
+# Logs and OS files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# IDE and test artifacts
+.vscode/
+.idea/
+coverage/
+__pycache__/
+*.pyc
+# Python
+.venv/
+backend/.venv/
+venv/
+__pycache__/
+*.pyc
+
+# Node
+node_modules/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Java
+target/
+
+# IDE
+.vscode/
+.idea/
+
+# System
+.DS_Store
+Thumbs.db

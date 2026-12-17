@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta
+    name="description"
+    content="MOVIE MAGIC — Secure Razorpay Test Mode Payment & Booking Verification."
+  />
+  <title>Payment &amp; Checkout — MOVIE MAGIC</title>
+  <link rel="icon" type="image/svg+xml" href="images/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/payment.css" />
+  <script src="https://checkout.razorpay.com/v1/checkout.js" async></script>
+</head>
+<body class="payment-body">
+  <!-- =====================================================================
+       Header
+       ===================================================================== -->
+  <header class="navbar">
+    <div class="container navbar-inner">
+      <div class="payment-nav-left">
+        <a href="index.html" class="brand" aria-label="MOVIE MAGIC Home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" />
+              <path d="M13 5v2" />
+              <path d="M13 17v2" />
+              <path d="M13 11v2" />
+            </svg>
+          </span>
+          <span>MOVIE <span class="brand-text-accent">MAGIC</span></span>
+        </a>
+        <div class="payment-breadcrumb-divider" aria-hidden="true"></div>
+        <span class="payment-step-pill">Step 4 of 4 &bull; Payment Verification</span>
+      </div>
+
+      <div class="payment-nav-actions">
+        <a href="snacks.html" id="backToSnacksLink" class="btn btn-outline btn-sm">
+          &larr; Back to Snacks
+        </a>
+        <a href="seats.html" id="backToSeatsLink" class="btn btn-ghost btn-sm">
+          Seats
+        </a>
+        <a href="index.html" class="btn btn-ghost btn-sm">
+          Home
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="payment-main">
+    <div class="container">
+      <!-- Gateway Mode Banner -->
+      <div id="paymentGatewayBanner" class="gateway-banner" role="note">
+        <span class="gateway-dot" aria-hidden="true"></span>
+        <p id="paymentGatewayBannerText">
+          Checking Razorpay Test Mode configuration...
+        </p>
+      </div>
+
+      <!-- Loading State -->
+      <section id="stateLoading" class="payment-status-card">
+        <h1 class="status-title">Loading Booking Draft...</h1>
+        <p class="status-subtitle">Validating your seat hold and payment status with the MOVIE MAGIC backend.</p>
+      </section>
+
+      <!-- Pending Payment Workspace -->
+      <section id="statePending" class="payment-grid" hidden aria-label="Checkout and Payment">
+        <!-- Left: Payment Method & Razorpay Test Checkout -->
+        <div class="payment-panel">
+          <div class="panel-top-row">
+            <div>
+              <span class="panel-eyebrow">Razorpay Test Mode</span>
+              <h1 class="panel-heading">Complete Your Booking</h1>
+            </div>
+            <div class="hold-timer-pill" id="holdTimerPill" aria-live="polite">
+              <span>Hold expires in</span>
+              <strong id="holdCountdownText">05:00</strong>
+            </div>
+          </div>
+
+          <div id="paymentInlineAlert" class="payment-alert" role="alert" hidden></div>
+
+          <div class="razorpay-info-box">
+            <div class="razorpay-info-head">
+              <span class="rzp-badge">TEST MODE ONLY</span>
+              <span id="rzpKeyPreview" class="rzp-key-label">Checking public test key...</span>
+            </div>
+            <p class="razorpay-info-desc">
+              Payment orders are created securely on the Java backend and verified via HMAC-SHA256 signatures before seats are marked permanently booked. Live payments are strictly disabled.
+            </p>
+          </div>
+
+          <div id="gatewayUnconfiguredBox" class="unconfigured-box" hidden>
+            <h3>Razorpay Test Credentials Required</h3>
+            <p>
+              No <code>rzp_test_*</code> key pair is configured in the backend <code>.env</code> file yet. Your booking remains safely held in <code>PENDING_PAYMENT</code> until a verified test gateway payment is completed or the hold expires.
+            </p>
+            <p class="unconfigured-hint">
+              Set <code>RAZORPAY_KEY_ID</code> (<code>rzp_test_...</code>) and <code>RAZORPAY_KEY_SECRET</code> in <code>.env</code> and restart the Spring Boot API to launch Razorpay Test Checkout.
+            </p>
+          </div>
+
+          <div class="payment-actions-stack">
+            <button type="button" id="payWithRazorpayBtn" class="btn btn-primary btn-pay-now">
+              Pay Safely with Razorpay (Test Mode)
+            </button>
+
+            <div class="payment-secondary-actions">
+              <button type="button" id="refreshBookingStatusBtn" class="btn btn-outline btn-sm">
+                Refresh Booking Status
+              </button>
+              <button type="button" id="cancelAndReleaseBtn" class="btn btn-danger-outline btn-sm">
+                Cancel &amp; Release Seats
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Booking Summary -->
+        <aside class="checkout-summary-card" aria-label="Order Summary">
+          <div class="summary-head">
+            <div>
+              <span class="panel-eyebrow">Order Summary</span>
+              <h2 class="summary-heading">Booking Draft</h2>
+            </div>
+            <span id="summaryStatusPill" class="status-pill status-pending">PENDING_PAYMENT</span>
+          </div>
+
+          <div class="summary-rows">
+            <div class="summary-row">
+              <span>Draft Reference</span>
+              <strong id="summaryDraftId">—</strong>
+            </div>
+            <div class="summary-row">
+              <span>Movie</span>
+              <strong id="summaryMovieTitle">—</strong>
+            </div>
+            <div class="summary-row">
+              <span>Theatre</span>
+              <strong id="summaryTheatreName">—</strong>
+            </div>
+            <div class="summary-row">
+              <span>Date &amp; Showtime</span>
+              <strong id="summaryDateShowtime">—</strong>
+            </div>
+            <div class="summary-row">
+              <span>Selected Seats</span>
+              <strong id="summarySeats">—</strong>
+            </div>
+            <div class="summary-row">
+              <span>Snacks &amp; Beverages</span>
+              <div id="summarySnacksList" class="summary-snacks-list">
+                <span class="summary-snacks-empty">No snacks added</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="summary-cost-breakdown">
+            <div class="summary-cost-line">
+              <span>Ticket Amount</span>
+              <strong id="summaryTicketAmount">&#8377;0</strong>
+            </div>
+            <div class="summary-cost-line">
+              <span>Snacks &amp; Beverages</span>
+              <strong id="summarySnacksAmount">&#8377;0</strong>
+            </div>
+            <div class="summary-cost-line">
+              <span>Fees &amp; Taxes</span>
+              <strong id="summaryFeesAmount">&#8377;0</strong>
+            </div>
+          </div>
+
+          <div class="summary-total-bar">
+            <span>Total Payable</span>
+            <strong id="summaryTotalAmount">&#8377;0</strong>
+          </div>
+
+          <p class="summary-note">
+            Seats are never marked confirmed from frontend clicks alone—backend HMAC-SHA256 verification is enforced.
+          </p>
+        </aside>
+      </section>
+
+      <!-- Confirmed / Success Screen -->
+      <section id="stateSuccess" class="payment-status-card status-card-success" hidden>
+        <div class="status-icon-circle icon-success" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <polyline points="20 6 9 17 4 12" />
+          </svg>
+        </div>
+        <span class="status-pill status-confirmed">CONFIRMED</span>
+        <h1 class="status-title">Payment Verified &amp; Booking Confirmed</h1>
+        <p class="status-subtitle">
+          Your Razorpay Test Mode signature was verified by the backend and your seats are now marked <strong>BOOKED</strong>.
+        </p>
+
+        <div id="successDetailsGrid" class="status-details-grid"></div>
+
+        <div class="status-actions-row">
+          <button type="button" id="downloadTicketBtn" class="btn btn-primary">Download Ticket</button>
+          <a href="index.html" class="btn btn-outline">Browse More Movies</a>
+          <a href="seats.html" class="btn btn-outline">Book Another Show</a>
+        </div>
+      </section>
+
+      <!-- Failed Payment Screen -->
+      <section id="stateFailed" class="payment-status-card status-card-error" hidden>
+        <div class="status-icon-circle icon-error" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </div>
+        <span class="status-pill status-failed">PAYMENT FAILED</span>
+        <h1 class="status-title">Payment Was Not Completed</h1>
+        <p id="failedReasonText" class="status-subtitle">
+          Your payment could not be verified. Any failed/released seat holds have been cleared safely.
+        </p>
+
+        <div class="status-actions-row">
+          <button type="button" id="retryPaymentBtn" class="btn btn-primary" hidden>
+            Retry Payment
+          </button>
+          <a href="seats.html" class="btn btn-outline">Select Seats Again</a>
+          <a href="index.html" class="btn btn-ghost">Back to Movies</a>
+        </div>
+      </section>
+
+      <!-- Expired / Cancelled / Not Found Screen -->
+      <section id="stateExpired" class="payment-status-card" hidden>
+        <div class="status-icon-circle icon-warn" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+            <circle cx="12" cy="12" r="10" />
+            <polyline points="12 6 12 12 16 14" />
+          </svg>
+        </div>
+        <span id="expiredStatusPill" class="status-pill status-expired">EXPIRED</span>
+        <h1 id="expiredTitle" class="status-title">Seat Hold Expired or Released</h1>
+        <p id="expiredSubtitle" class="status-subtitle">
+          No booking draft is active for this session. Please select your seats again to start a fresh 5-minute hold.
+        </p>
+        <div class="status-actions-row">
+          <a href="seats.html" class="btn btn-primary">Choose Seats Again</a>
+          <a href="index.html" class="btn btn-outline">Back to Movies</a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-bottom" style="border-top: none; padding-top: 0;">
+        <span>&copy; 2026 MOVIE MAGIC. Smart Movie Ticket Booking System.</span>
+        <span>Phase 7: Razorpay Test Mode &bull; Backend Signature &amp; Webhook Verification</span>
+      </div>
+    </div>
+  </footer>
+
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/main.js"></script>
+  <script src="js/payment.js"></script>
+</body>
+</html>
